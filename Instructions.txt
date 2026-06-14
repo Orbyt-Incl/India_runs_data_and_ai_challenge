@@ -1,0 +1,556 @@
+# What Are We Actually Building?
+
+We're building an **AI-powered recruiter ranking system**, not a resume matcher.
+
+Input:
+
+```
+1 Job Description
+100,000 Candidate Profiles
+```
+
+Output:
+
+```
+Top 100 ranked candidates
++
+Reasoning for each candidate
+```
+
+The goal is to rank candidates the way a strong recruiter would.
+
+---
+
+# What Problem Are We Solving?
+
+Most systems do:
+
+```
+JD Keywords
+↓
+Resume Keywords
+↓
+Similarity Score
+```
+
+This fails because the dataset is intentionally designed to break that approach.
+
+Example:
+
+Candidate A:
+
+```
+Built recommendation systems
+Built search ranking
+A/B testing
+Production ML
+```
+
+Never mentions:
+
+```
+RAG
+Vector DB
+Pinecone
+```
+
+A keyword matcher ranks them low.
+
+A recruiter ranks them high.
+
+Our system tries to think like the recruiter.
+
+---
+
+# Why Can't We Just Use GPT?
+
+Because the competition says:
+
+```
+100,000 candidates
+5 minute runtime
+CPU only
+No internet
+```
+
+So we cannot do:
+
+```
+Candidate
+↓
+GPT
+↓
+Score
+```
+
+100,000 times.
+
+Impossible.
+
+---
+
+# Our Solution
+
+We split the project into 2 phases.
+
+---
+
+## Phase 1 — Precompute
+
+Unlimited time.
+
+Can use LLMs.
+
+Can use embeddings.
+
+Can do expensive processing.
+
+Goal:
+
+```
+Understand every candidate once.
+```
+
+We create artifacts.
+
+Think of this like studying before an exam.
+
+---
+
+### What Happens Here?
+
+### 1. Candidate Understanding
+
+Read:
+
+```
+summary
+skills
+career history
+education
+```
+
+Extract:
+
+```
+Experience
+Career progression
+Capabilities
+Behavioral traits
+```
+
+---
+
+### 2. Capability Inference
+
+This is our biggest differentiator.
+
+Example:
+
+Candidate says:
+
+```
+Built recommendation system
+```
+
+We infer:
+
+```
+Ranking
+Retrieval
+Experimentation
+Evaluation
+```
+
+Even if those exact words never appear.
+
+This is how we find hidden gems.
+
+---
+
+### 3. Honeypot Detection
+
+The dataset contains fake/impossible candidates.
+
+Example:
+
+```
+1 year experience
+10 years skill usage
+```
+
+Impossible.
+
+These are honeypots.
+
+If too many appear in Top 100:
+
+```
+Disqualified
+```
+
+So we detect them early.
+
+---
+
+### 4. Behavioral Analysis
+
+Using Redrob signals:
+
+```
+Last Active
+Response Rate
+Open To Work
+Notice Period
+Interview Completion
+```
+
+This tells us:
+
+```
+Can this person actually be hired?
+```
+
+Not just:
+
+```
+Is this person skilled?
+```
+
+---
+
+### 5. Embeddings + FAISS
+
+Create semantic representation of candidates.
+
+Allows:
+
+```
+100,000
+↓
+1500
+```
+
+candidate reduction very quickly.
+
+---
+
+### 6. LLM Enrichment
+
+Only on promising candidates.
+
+Not all 100,000.
+
+Used to improve capability inference.
+
+Not required for system survival.
+
+---
+
+# Artifacts We Save
+
+After preprocessing we have:
+
+```
+features.parquet
+candidate_embeddings.faiss
+jd_requirements.json
+capability_scores.parquet
+```
+
+These are loaded later.
+
+---
+
+# Phase 2 — Ranking
+
+This is the actual submission.
+
+Must finish in:
+
+```
+< 5 minutes
+```
+
+No internet.
+
+No GPT.
+
+No Claude.
+
+No Gemini.
+
+---
+
+## Step 1
+
+Load artifacts.
+
+---
+
+## Step 2
+
+Use FAISS retrieval.
+
+Reduce:
+
+```
+100,000
+↓
+1500
+```
+
+candidates.
+
+---
+
+## Step 3
+
+Compute Recruiter Intelligence Score.
+
+This is our final ranking score.
+
+---
+
+### Recruiter Intelligence Score
+
+Combines:
+
+### Capability Fit
+
+Do they actually have:
+
+```
+retrieval
+ranking
+recommendation systems
+production ML
+```
+
+---
+
+### Career Evidence
+
+Did they demonstrate it in jobs?
+
+Not just list it.
+
+---
+
+### Availability
+
+Can we realistically hire them?
+
+Based on:
+
+```
+response rate
+last active
+notice period
+```
+
+---
+
+### Recruiter Demand
+
+Do recruiters already show interest?
+
+Using:
+
+```
+profile saves
+search appearances
+profile views
+```
+
+---
+
+### Risk Penalties
+
+Job hopping.
+
+Research-only.
+
+Consulting-only.
+
+Suspicious profiles.
+
+These are penalties.
+
+Not exclusions.
+
+---
+
+# Only One Hard Filter
+
+Everything is soft penalties except:
+
+```
+HONEYPOTS
+```
+
+Those get removed.
+
+Nothing else.
+
+---
+
+# Reasoning Generation
+
+For each Top 100 candidate:
+
+Generate:
+
+```
+Why did they rank here?
+```
+
+Example:
+
+```
+7 years building recommendation systems at product companies. Strong recruiter response rate and recent activity. Minor concern: 90-day notice period.
+```
+
+Every fact must be true.
+
+No hallucinations.
+
+---
+
+# What Makes Us Different?
+
+Most teams:
+
+```
+Embeddings
+↓
+Similarity
+↓
+Done
+```
+
+Our system:
+
+```
+Career Evidence
++
+Capability Inference
++
+Behavioral Signals
++
+Availability
++
+Honeypot Detection
+```
+
+---
+
+# Hidden Gem Discovery
+
+This is our showcase feature.
+
+Example:
+
+Traditional ATS:
+
+```
+Rank #73
+```
+
+Our system:
+
+```
+Rank #4
+```
+
+Reason:
+
+```
+Recommendation systems
+Ranking systems
+Product-company experience
+Strong activity signals
+```
+
+This directly solves the challenge.
+
+---
+
+# Team Split
+
+### Person A
+
+Owns:
+
+```
+Data Exploration
+Feature Extraction
+Capability Graph
+Embeddings
+FAISS
+Honeypots
+LLM Enrichment
+```
+
+Produces artifacts.
+
+---
+
+### Person B
+
+Owns:
+
+```
+Ranking Engine
+Recruiter Intelligence Score
+Evaluation
+Counterfactual Explanations
+Confidence Scores
+Streamlit Demo
+Packaging
+```
+
+Consumes artifacts.
+
+---
+
+# Success Criteria
+
+If judges ask:
+
+> Why is Candidate #4 above Candidate #11?
+> 
+
+We should be able to answer immediately.
+
+If judges ask:
+
+> Why didn't you use keyword matching?
+> 
+
+We show hidden gem candidates.
+
+If judges ask:
+
+> Why didn't you use GPT everywhere?
+> 
+
+We point to:
+
+```
+100,000 candidates
+5 minute runtime
+No network
+```
+
+If judges ask:
+
+> What makes your system different?
+> 
+
+We answer:
+
+> We rank candidates based on inferred capabilities and hireability, not keyword overlap. We combine career evidence, behavioral signals, availability, and capability inference to surface hidden-fit candidates that traditional ATS systems miss.
+> 
+
+That is the core idea of the entire project.
