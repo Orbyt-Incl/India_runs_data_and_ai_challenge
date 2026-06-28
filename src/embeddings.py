@@ -25,12 +25,18 @@ from .data_io import iter_candidates, profile_document
 
 
 def get_model():
-    """Load the embedding model from the local cache if present, else download + save it."""
-    from sentence_transformers import SentenceTransformer
+    """Load the embedding model from the local cache if present, else download + save it.
 
+    Uses CUDA when available (precompute only — it just speeds up encoding; the artifacts are
+    plain float arrays and stay identical to a CPU run, so rank.py remains CPU-only).
+    """
+    from sentence_transformers import SentenceTransformer
+    import torch
+
+    device = "cuda" if torch.cuda.is_available() else "cpu"
     if os.path.isdir(config.EMBEDDING_MODEL_DIR) and os.listdir(config.EMBEDDING_MODEL_DIR):
-        return SentenceTransformer(config.EMBEDDING_MODEL_DIR, device="cpu")
-    model = SentenceTransformer(config.EMBEDDING_MODEL_NAME, device="cpu")
+        return SentenceTransformer(config.EMBEDDING_MODEL_DIR, device=device)
+    model = SentenceTransformer(config.EMBEDDING_MODEL_NAME, device=device)
     os.makedirs(config.EMBEDDING_MODEL_DIR, exist_ok=True)
     model.save(config.EMBEDDING_MODEL_DIR)
     return model
